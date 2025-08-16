@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LED Control</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #f0f0f0;
+        }
+        .container {
+            text-align: center;
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .led-indicator {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            margin: 20px auto;
+            transition: all 0.3s ease;
+            border: 3px solid #333;
+        }
+        .led-on {
+            background-color: #00ff00;
+            box-shadow: 0 0 20px #00ff00;
+        }
+        .led-off {
+            background-color: #333;
+        }
+        .toggle-btn {
+            padding: 15px 30px;
+            font-size: 18px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-on {
+            background-color: #ff4444;
+            color: white;
+        }
+        .btn-off {
+            background-color: #44ff44;
+            color: white;
+        }
+        .btn-on:hover {
+            background-color: #cc3333;
+        }
+        .btn-off:hover {
+            background-color: #33cc33;
+        }
+        .status {
+            margin: 20px 0;
+            font-size: 18px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>LED Control Panel</h1>
+        <div class="led-indicator" id="ledIndicator"></div>
+        <div class="status" id="status">Loading...</div>
+        <button class="toggle-btn" id="toggleBtn" onclick="toggleLED()">
+            Loading...
+        </button>
+    </div>
+
+    <script>
+        let currentState = 0;
+
+        // Function to update UI based on current state
+        function updateUI(state) {
+            const ledIndicator = document.getElementById('ledIndicator');
+            const status = document.getElementById('status');
+            const toggleBtn = document.getElementById('toggleBtn');
+
+            if (state) {
+                ledIndicator.className = 'led-indicator led-on';
+                status.textContent = 'LED is ON';
+                toggleBtn.className = 'toggle-btn btn-on';
+                toggleBtn.textContent = 'Turn OFF';
+            } else {
+                ledIndicator.className = 'led-indicator led-off';
+                status.textContent = 'LED is OFF';
+                toggleBtn.className = 'toggle-btn btn-off';
+                toggleBtn.textContent = 'Turn ON';
+            }
+            currentState = state;
+        }
+
+        // Function to get current state from server
+        async function getCurrentState() {
+            try {
+                const response = await fetch('/api/state');
+                if (response.ok) {
+                    const data = await response.json();
+                    updateUI(data.state);
+                } else {
+                    console.error('Failed to get current state');
+                    document.getElementById('status').textContent = 'Error loading state';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('status').textContent = 'Connection error';
+            }
+        }
+
+        // Function to toggle LED
+        async function toggleLED() {
+            try {
+                const response = await fetch('/toggle', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    updateUI(data.state);
+                } else {
+                    alert('Failed to toggle LED');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error toggling LED');
+            }
+        }
+
+        // Load initial state when page loads
+        window.addEventListener('load', getCurrentState);
+
+        // Refresh state every 5 seconds to stay in sync
+        setInterval(getCurrentState, 5000);
+    </script>
+</body>
+</html>
